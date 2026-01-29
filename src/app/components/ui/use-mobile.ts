@@ -9,12 +9,20 @@ export function useIsMobile() {
 
   React.useEffect(() => {
     const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    };
-    mql.addEventListener("change", onChange);
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    return () => mql.removeEventListener("change", onChange);
+    const onChange = () => setIsMobile(mql.matches);
+
+    // Older Safari/iOS uses addListener/removeListener instead of addEventListener/removeEventListener.
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", onChange);
+      onChange();
+      return () => mql.removeEventListener("change", onChange);
+    }
+
+    // eslint-disable-next-line deprecation/deprecation
+    mql.addListener(onChange);
+    onChange();
+    // eslint-disable-next-line deprecation/deprecation
+    return () => mql.removeListener(onChange);
   }, []);
 
   return !!isMobile;
